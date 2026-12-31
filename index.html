@@ -114,6 +114,7 @@
   <div style="display:flex;gap:8px;pointer-events:auto;">
     <button class="icon-btn" id="btnResetCp" title="Respawn at Checkpoint">↺</button>
     <button class="icon-btn" id="btnSettings" title="Camera Settings">⚙️</button>
+    <button class="icon-btn" id="btnLock" title="Shift-Lock">🔒</button>
   </div>
 </div>
 
@@ -770,6 +771,9 @@ let camPitch = 0.36;
 let camDist = 11.5;
 let camSensitivity = 1.0;
 let invertCamY = false;
+let camYawVel = 0, camPitchVel = 0;
+let lastCamDelta = { x: 0, y: 0, t: 0 };
+let shiftLock = false;
 const camTarget = new THREE.Vector3(0, 1.8, 0);
 function createSpeechBubbleSprite(text) {
   const c = document.createElement('canvas');
@@ -822,6 +826,7 @@ const keys = {};
 window.addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'Space') { e.preventDefault(); tryJump(); }
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { shiftLock = !shiftLock; }
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 const joyZone = document.getElementById('joyZone');
@@ -908,6 +913,9 @@ window.addEventListener('pointermove', e => {
   camYaw -= dx * sens;
   camPitch += dy * sens * (invertCamY ? -1 : 1);
   camPitch = Math.max(0.12, Math.min(1.22, camPitch));
+  camYawVel = -dx * sens * 30;
+  camPitchVel = dy * sens * (invertCamY ? -1 : 1) * 30;
+  lastCamDelta = { x: dx, y: dy, t: performance.now() };
 });
 window.addEventListener('pointerup', e => { if (e.pointerId === camPointerId) camPointerId = null; });
 window.addEventListener('pointercancel', e => { if (e.pointerId === camPointerId) camPointerId = null; });
@@ -946,6 +954,7 @@ window.addEventListener('orientationchange', () => {
   }, 120);
 });
 const settingsPanel = document.getElementById('settingsPanel');
+document.getElementById('btnLock').addEventListener('click', () => { shiftLock = !shiftLock; document.getElementById('btnLock').textContent = shiftLock ? '🔓' : '🔒'; });
 document.getElementById('btnSettings').addEventListener('click', () => {
   settingsPanel.style.display = settingsPanel.style.display === 'block' ? 'none' : 'block';
 });
@@ -1078,10 +1087,13 @@ function animate(now) {
     if (len > 0.001) {
       moveX /= len;
       moveZ /= len;
-      player.rotation.y = Math.atan2(moveX, moveZ);
+      const targetYaw = Math.atan2(moveX, moveZ);
+      const turnSpeed = 16;
+      const diff = Math.atan2(Math.sin(targetYaw - player.rotation.y), Math.cos(targetYaw - player.rotation.y));
+      player.rotation.y += diff * (1 - Math.exp(-turnSpeed * dt));
     }
 
-    const moveSpeed = 7.2;
+    const moveSpeed = 7.2 * (grounded ? 1 : 0.85);
     vel.x = moveX * moveSpeed;
     vel.z = moveZ * moveSpeed;
     vel.y -= 25 * dt;
@@ -1241,12 +1253,23 @@ function animate(now) {
     dirLight.target.position.copy(camTarget);
   }
 
+  if (camPointerId === null) {
+    camYaw += camYawVel * dt;
+    camPitch += camPitchVel * dt;
+    camPitch = Math.max(0.12, Math.min(1.22, camPitch));
+    camYawVel *= Math.pow(0.85, dt * 60);
+    camPitchVel *= Math.pow(0.85, dt * 60);
+  }
+  if (shiftLock && player) {
+    player.rotation.y = camYaw + Math.PI;
+  }
   const horizDist = camDist * Math.cos(camPitch);
   camera.position.set(
     camTarget.x - Math.sin(camYaw) * horizDist,
     camTarget.y + camDist * Math.sin(camPitch),
     camTarget.z - Math.cos(camYaw) * horizDist
   );
+  if (camera.position.y < player.position.y + 0.4) camera.position.y = player.position.y + 0.4;
   camera.lookAt(camTarget);
 
   if (finaleTriggered) {
