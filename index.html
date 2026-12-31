@@ -842,8 +842,7 @@ document.addEventListener('pointerdown', e => {
     joyZone.style.display = 'none';
     return;
   }
-  const onRightSide = e.clientX > window.innerWidth / 2;
-  if (joyOnRight ? !onRightSide : onRightSide) return;
+  if (e.clientX > window.innerWidth / 2) return;
   if (joyPointerId !== null) return;
   joyPointerId = e.pointerId;
   const startX = e.clientX, startY = e.clientY;
