@@ -822,12 +822,20 @@ const joyZone = document.getElementById('joyZone');
 const joyKnob = document.getElementById('joyKnob');
 let joyPointerId = null;
 const joyVec = { x: 0, y: 0 };
-joyZone.addEventListener('pointerdown', e => {
-  e.stopPropagation();
+joyZone.style.display = 'none';
+// Floating joystick: appears where touched on left half
+document.addEventListener('pointerdown', e => {
+  if (e.pointerId === camPointerId) return;
+  if (e.clientX > window.innerWidth / 2) return;
+  if (joyPointerId !== null) return;
   joyPointerId = e.pointerId;
+  joyZone.style.left = (e.clientX - 60) + 'px';
+  joyZone.style.top = (e.clientY - 60) + 'px';
+  joyZone.style.bottom = 'auto';
+  joyZone.style.display = 'block';
   joyZone.setPointerCapture(e.pointerId);
   updateJoy(e);
-});
+}, true);
 joyZone.addEventListener('pointermove', e => {
   if (e.pointerId !== joyPointerId) return;
   updateJoy(e);
@@ -837,6 +845,7 @@ function resetJoy(e) {
   joyPointerId = null;
   joyVec.x = 0; joyVec.y = 0;
   joyKnob.style.transform = 'translate(0px, 0px)';
+  joyZone.style.display = 'none';
 }
 joyZone.addEventListener('pointerup', resetJoy);
 joyZone.addEventListener('pointercancel', resetJoy);
