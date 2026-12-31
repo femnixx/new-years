@@ -767,6 +767,8 @@ let finaleTriggered = false;
 const vel = new THREE.Vector3();
 let grounded = false;
 let standingPlatform = null;
+let coyoteTimer = 0;
+let jumpBuffer = 0;
 let camYaw = 0;
 let camPitch = 0.36;
 let camDist = 11.5;
@@ -980,11 +982,18 @@ document.getElementById('btnResetCp').addEventListener('click', () => {
   vel.set(0, 0, 0);
 });
 function tryJump() {
-  if (!running || !player || !grounded) return;
-  vel.y = 10.2;
-  grounded = false;
-  standingPlatform = null;
-  playJump();
+  if (!running || !player) return;
+  jumpBuffer = 0.12;
+  if (grounded || coyoteTimer > 0) {
+    vel.y = 10.2;
+    grounded = false;
+    standingPlatform = null;
+    coyoteTimer = 0;
+    jumpBuffer = 0;
+    playJump();
+    return;
+  }
+  return;
 }
 function respawnAtCheckpoint() {
   playHazard();
@@ -1127,6 +1136,17 @@ function animate(now) {
           vel.y = 0;
         }
       }
+    }
+
+    coyoteTimer = grounded ? 0.12 : Math.max(0, coyoteTimer - dt);
+    jumpBuffer = Math.max(0, jumpBuffer - dt);
+    if (jumpBuffer > 0 && (grounded || coyoteTimer > 0)) {
+      vel.y = 10.2;
+      grounded = false;
+      standingPlatform = null;
+      coyoteTimer = 0;
+      jumpBuffer = 0;
+      playJump();
     }
 
     // Horizontal X pass
@@ -1277,7 +1297,7 @@ function animate(now) {
     camTarget.y + camDist * Math.sin(camPitch),
     camTarget.z - Math.cos(camYaw) * horizDist
   );
-  if (camera.position.y < player.position.y + 0.4) camera.position.y = player.position.y + 0.4;
+  if (!firstPerson && camera.position.y < player.position.y + 0.4) camera.position.y = player.position.y + 0.4;
   camera.lookAt(camTarget);
 
   if (finaleTriggered) {
