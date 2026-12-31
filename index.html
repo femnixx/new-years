@@ -129,6 +129,12 @@
       <input type="checkbox" id="invertYCheck" />
     </label>
   </div>
+  <div class="setting-row">
+    <label style="cursor:pointer;">
+      <span>Joystick on Right</span>
+      <input type="checkbox" id="joySideCheck" />
+    </label>
+  </div>
   <div style="font-size:11.5px;opacity:0.75;line-height:1.4;">
     Desktop: WASD/Arrows + Space • Drag mouse to rotate.<br/>
     iPad/Phone: Left thumbstick + drag right side to look.
@@ -823,6 +829,7 @@ const joyKnob = document.getElementById('joyKnob');
 let joyPointerId = null;
 const joyVec = { x: 0, y: 0 };
 let joyPendingTimer = null;
+let joyOnRight = false;
 joyZone.style.display = 'none';
 // Floating joystick: appears where touched on left half
 document.addEventListener('pointerdown', e => {
@@ -835,7 +842,8 @@ document.addEventListener('pointerdown', e => {
     joyZone.style.display = 'none';
     return;
   }
-  if (e.clientX > window.innerWidth / 2) return;
+  const onRightSide = e.clientX > window.innerWidth / 2;
+  if (joyOnRight ? !onRightSide : onRightSide) return;
   if (joyPointerId !== null) return;
   joyPointerId = e.pointerId;
   const startX = e.clientX, startY = e.clientY;
@@ -948,6 +956,9 @@ document.getElementById('sensSlider').addEventListener('input', e => {
 });
 document.getElementById('invertYCheck').addEventListener('change', e => {
   invertCamY = e.target.checked;
+});
+document.getElementById('joySideCheck').addEventListener('change', e => {
+  joyOnRight = e.target.checked;
 });
 document.getElementById('btnResetCp').addEventListener('click', () => {
   if (!player) return;
