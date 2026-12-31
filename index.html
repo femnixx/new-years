@@ -834,6 +834,7 @@ const joyKnob = document.getElementById('joyKnob');
 let movePointerId = null;
 let camPointerId = null;
 let jumpPointerId = null;
+let lastCamX = 0, lastCamY = 0;
 const joyInput = { x: 0, y: 0 };
 let joyPendingTimer = null;
 joyZone.style.display = 'none';
