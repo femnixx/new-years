@@ -1254,7 +1254,7 @@ function animate(now) {
     }
 
     const desiredTarget = player.position.clone().add(new THREE.Vector3(0, firstPerson ? 2.4 : 1.85, 0));
-    camTarget.lerp(desiredTarget, Math.min(1, dt * 14));
+    camTarget.lerp(desiredTarget, firstPerson ? 1 : Math.min(1, dt * 14));
     dirLight.position.set(camTarget.x + 18, camTarget.y + 34, camTarget.z + 12);
     dirLight.target.position.copy(camTarget);
   }
